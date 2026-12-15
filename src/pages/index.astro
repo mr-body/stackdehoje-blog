@@ -1,59 +1,621 @@
 ---
-import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import Layout from "@/layouts/Layout.astro";
+import BlogHeader from "@/components/BlogHeader.astro";
+import BlogHero from "@/components/BlogHero.astro";
+import CategoryFilter from "@/components/CategoryFilter.astro";
+import BlogCard from "@/components/BlogCard.astro";
+import BlogSidebar from "@/components/BlogSidebar.astro";
+import directus from "@/lib/directus";
+import { readItems } from "@directus/sdk";
+import type { Post } from "@/lib/directus";
+
+const categories = ["Todos os artigos", "Tecnologia"];
+const accents = ["violet", "orange", "blue", "green", "pink"] as const;
+
+let posts: Post[] = [];
+let directusUnavailable = false;
+
+try {
+  posts = await directus.request(
+    readItems("posts", {
+      fields: [
+        "slug",
+        "title",
+        "content",
+        "image",
+        "excerpt",
+        "category.name",
+        "author.name",
+        "published_date",
+      ] as any,
+      sort: ["-published_date"],
+    }),
+  );
+} catch (error) {
+  directusUnavailable = true;
+  console.error("[Directus] Não foi possível carregar os artigos:", error);
+}
+
+const articles = posts.map((post, index) => {
+  const plainText = (post.content ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const words = plainText ? plainText.split(/\s+/).length : 0;
+  const date = post.published_date
+    ? new Intl.DateTimeFormat("pt-PT", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(new Date(post.published_date))
+    : "Data não disponível";
+  console.log(post);
+  return {
+    slug: post.slug,
+    title: post.title,
+    date,
+    readTime: `${Math.max(1, Math.ceil(words / 200))} min de leitura`,
+    excerpt: post.excerpt,
+    category: post.category?.name || "Tecnologia",
+    author: post.author?.name || "Walter Alexandre Santana",
+    image: post.image,
+    featured: index === 0,
+    accent: accents[index % accents.length],
+  };
+});
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-	</head>
-	<body>
-		<Header />
-		<main>
-			<h1>🧑‍🚀 Hello, Astronaut!</h1>
-			<p>
-				Welcome to the official <a href="https://astro.build/">Astro</a> blog starter template. This
-				template serves as a lightweight, minimally-styled starting point for anyone looking to
-				build a personal website, blog, or portfolio with Astro.
-			</p>
-			<p>
-				This template comes with a few integrations already configured in your{' '}
-				<code>astro.config.mjs</code> file. You can customize your setup with{' '}
-				<a href="https://astro.build/integrations">Astro Integrations</a> to add tools like
-				Tailwind, React, or Vue to your project.
-			</p>
-			<p>Here are a few ideas on how to get started with the template:</p>
-			<ul>
-				<li>
-					Edit this page in <code>src/pages/index.astro</code>
-				</li>
-				<li>
-					Edit the site header items in <code>src/components/Header.astro</code>
-				</li>
-				<li>
-					Add your name to the footer in <code>src/components/Footer.astro</code>
-				</li>
-				<li>
-					Check out the included blog posts in <code>src/content/blog/</code>
-				</li>
-				<li>
-					Customize the blog post page layout in <code>src/layouts/BlogPost.astro</code>
-				</li>
-			</ul>
-			<p>
-				Have fun! If you get stuck, remember to{' '}
-				<a href="https://docs.astro.build/">read the docs</a> or{' '}
-				<a href="https://astro.build/chat">join us on Discord</a> to ask questions.
-			</p>
-			<p>
-				Looking for a blog template with a bit more personality? Check out{' '}
-				<a href="https://github.com/Charca/astro-blog-template">astro-blog-template</a> by{' '}
-				<a href="https://twitter.com/Charca">Maxi Ferreira</a>.
-			</p>
-		</main>
-		<Footer />
-	</body>
-</html>
+<Layout
+  title="Stackdehoje — Blog de Walter Alexandre Santana"
+  description="Tecnologia, programação, frameworks e desenvolvimento de software. Artigos, experiências e ideias partilhadas por Walter Alexandre Santana."
+>
+  <div class="blog-shell">
+    <BlogHeader />
+    <BlogHero />
+    <main class="blog-main">
+      <section
+        class="articles-section"
+        aria-label="Artigos de tecnologia e programação"
+      >
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">TECNOLOGIA EM CONSTANTE EVOLUÇÃO</span>
+            <h2>
+              Conhecimento que vira <em>código.</em>
+            </h2>
+          </div>
+          <p>
+            Artigos sobre programação, frameworks, ferramentas, desenvolvimento
+            web e o universo da tecnologia.
+          </p>
+        </div>
+
+        <div class="search-row">
+          <label class="search-box" for="article-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m16 16 4 4"></path>
+            </svg>
+            <input
+              id="article-search"
+              type="search"
+              placeholder="Pesquisar tecnologia, linguagens, frameworks..."
+              autocomplete="off"
+            />
+            <kbd>⌘ K</kbd>
+          </label>
+          <span
+            class="search-count"
+            id="search-count"
+            aria-live="polite"
+          ></span>
+        </div>
+
+        <CategoryFilter categories={categories} />
+
+        {articles.length > 0 ? (
+          <>
+            <div class="posts-list" id="posts-list">
+              {articles.map((article) => (
+                <BlogCard {...article} />
+              ))}
+            </div>
+            <div class="empty-state search-empty" id="search-empty" hidden>
+              <span class="empty-icon" aria-hidden="true">
+                ⌕
+              </span>
+              <h3>Nenhum artigo encontrado.</h3>
+              <p>
+                Experimenta outro termo, linguagem, framework ou ferramenta.
+              </p>
+            </div>
+          </>
+        ) : (
+          <div class="empty-state">
+            <span class="empty-icon" aria-hidden="true">
+              ✳
+            </span>
+            <h3>
+              {directusUnavailable
+                ? "Não foi possível carregar os artigos."
+                : "Ainda não há publicações."}
+            </h3>
+            <p>
+              {directusUnavailable
+                ? "O serviço de conteúdos está temporariamente indisponível. Tenta novamente dentro de alguns instantes."
+                : "Em breve, novos conteúdos sobre programação e tecnologia."}
+            </p>
+          </div>
+        )}
+      </section>
+
+      <BlogSidebar />
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-identity">
+        <a class="footer-brand" href="/" aria-label="Stack de Hoje — início">
+          stack<span>dehoje</span>
+          <small>por Walter Santana</small>
+        </a>
+        <p>
+          Programação, tecnologia e ideias partilhadas por Walter Alexandre
+          Santana.
+        </p>
+      </div>
+      <div class="footer-contact">
+        <strong>Vamos conectar?</strong>
+        <a
+          href="https://portfolio.waalexan.tech/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Portfólio
+        </a>
+        <a
+          href="https://github.com/mr-body"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+        <a
+          href="https://linkedin.com/in/waalexan"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          LinkedIn
+        </a>
+        <a class="footer-email" href="mailto:walteralexandresantana@gmail.com">
+          walteralexandresantana@gmail.com
+        </a>
+      </div>
+      <span class="footer-copyright">
+        © {new Date().getFullYear()} Stack de Hoje
+      </span>
+    </footer>
+  </div>
+</Layout>
+
+<script>
+  const filterButtons = [
+    ...document.querySelectorAll<HTMLButtonElement>("[data-category]"),
+  ];
+  const cards = [
+    ...document.querySelectorAll<HTMLElement>("[data-post-category]"),
+  ];
+  const searchInput =
+    document.querySelector<HTMLInputElement>("#article-search");
+  const searchCount = document.querySelector<HTMLElement>("#search-count");
+  const searchEmpty = document.querySelector<HTMLElement>("#search-empty");
+  let selectedCategory = "Todos os artigos";
+
+  const normalize = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("pt");
+
+  const updateResults = () => {
+    const query = normalize(searchInput?.value.trim() ?? "");
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const matchesCategory =
+        selectedCategory === "Todos os artigos" ||
+        card.dataset.postCategory === selectedCategory;
+      const matchesSearch =
+        !query || normalize(card.dataset.search ?? "").includes(query);
+      const visible = matchesCategory && matchesSearch;
+      card.hidden = !visible;
+      if (visible) visibleCount++;
+    });
+
+    if (searchCount) {
+      searchCount.textContent = query
+        ? `${visibleCount} ${visibleCount === 1 ? "resultado" : "resultados"}`
+        : "";
+    }
+    if (searchEmpty)
+      searchEmpty.hidden = visibleCount !== 0 || cards.length === 0;
+  };
+
+  filterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      selectedCategory = button.dataset.category ?? "All articles";
+      filterButtons.forEach((item) => {
+        const selected = item === button;
+        item.classList.toggle("active", selected);
+        item.setAttribute("aria-pressed", String(selected));
+      });
+      updateResults();
+    });
+  });
+
+  searchInput?.addEventListener("input", updateResults);
+
+  document.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      searchInput?.focus();
+    }
+    if (
+      event.key === "Escape" &&
+      searchInput &&
+      document.activeElement === searchInput
+    ) {
+      searchInput.value = "";
+      updateResults();
+      searchInput.blur();
+    }
+  });
+
+  updateResults();
+</script>
+
+<style>
+  .blog-shell {
+    min-height: 100vh;
+    background: #faf9f6;
+    color: #20231f;
+  }
+  .blog-main {
+    width: min(1180px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 88px 0 110px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 76px;
+  }
+  .section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 30px;
+    margin-bottom: 30px;
+  }
+  .section-heading h2 {
+    max-width: 620px;
+    font-size: clamp(2rem, 4vw, 3.1rem);
+    line-height: 1.08;
+    letter-spacing: -0.06em;
+    font-weight: 650;
+    margin: 10px 0 0;
+    color: #20231f;
+  }
+  .section-heading h2 em {
+    font-family: Georgia, serif;
+    color: #e36f45;
+    font-weight: 400;
+  }
+  .section-heading > p {
+    max-width: 290px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: #777b74;
+    margin: 0 0 5px;
+  }
+  .eyebrow {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.19em;
+    color: #e36f45;
+  }
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .search-box {
+    height: 48px;
+    max-width: 520px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 15px;
+    border: 1px solid #e8e6df;
+    border-radius: 7px;
+    background: #fff;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .search-box:focus-within {
+    border-color: #df805a;
+    box-shadow: 0 0 0 3px #df805a18;
+  }
+  .search-box svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: #92958c;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+  }
+  .search-box input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #252922;
+    font: inherit;
+    font-size: 13px;
+  }
+  .search-box input::placeholder {
+    color: #a1a39c;
+  }
+  .search-box kbd {
+    flex: none;
+    padding: 4px 6px;
+    border: 1px solid #e8e6df;
+    border-radius: 4px;
+    color: #999b93;
+    font-size: 10px;
+  }
+  .search-count {
+    font-size: 11px;
+    color: #898b84;
+    white-space: nowrap;
+  }
+  .posts-list {
+    border-top: 1px solid #e8e6df;
+  }
+  .posts-list [hidden] {
+    display: none !important;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 68px 24px;
+    border: 1px dashed #dedbd2;
+    border-radius: 8px;
+    color: #777b74;
+  }
+  .empty-state[hidden] {
+    display: none;
+  }
+  .empty-icon {
+    font-size: 28px;
+    color: #e36f45;
+  }
+  .empty-state h3 {
+    font-size: 20px;
+    color: #252922;
+    margin: 12px 0 6px;
+  }
+  .empty-state p {
+    font-size: 13px;
+    margin: 0;
+  }
+  .site-footer {
+    border-top: 1px solid #e8e6df;
+    padding: 35px max(24px, calc((100% - 1180px) / 2));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+    color: #898b84;
+    font-size: 11px;
+  }
+  .footer-identity {
+    max-width: 360px;
+  }
+  .footer-brand {
+    display: inline-block;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: #20231f;
+    text-decoration: none;
+  }
+  .footer-brand span {
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+  }
+  .footer-brand small {
+    font-size: 9px;
+    margin-left: 5px;
+    color: #e36f45;
+  }
+  .site-footer p {
+    margin: 9px 0 0;
+    line-height: 1.7;
+  }
+  .footer-contact {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+  }
+  .footer-contact strong {
+    width: 100%;
+    color: #20231f;
+    font-size: 12px;
+  }
+  .footer-contact a,
+  .footer-email {
+    color: #777b74;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .footer-contact a:hover {
+    color: #e36f45;
+  }
+  .footer-copyright {
+    white-space: nowrap;
+  }
+  html.dark .blog-shell {
+    background: #151915;
+    color: #e8eae2;
+  }
+  html.dark .blog-main {
+    background: #151915;
+  }
+  html.dark .section-heading h2 {
+    color: #f0f0e9;
+  }
+  html.dark .section-heading h2 em {
+    color: #ed8b62;
+  }
+  html.dark .eyebrow {
+    color: #e98a62;
+  }
+  html.dark .search-box {
+    background: #202720;
+    border-color: #394238;
+  }
+  html.dark .search-box:focus-within {
+    border-color: #d88967;
+    box-shadow: 0 0 0 3px #d889671a;
+  }
+  html.dark .search-box svg {
+    stroke: #a6afa1;
+  }
+  html.dark .search-box input {
+    color: #f0f0e9;
+  }
+  html.dark .search-box input::placeholder {
+    color: #899286;
+  }
+  html.dark .search-box kbd {
+    background: #252e25;
+    border-color: #414b40;
+    color: #aeb7a8;
+  }
+  html.dark .search-count {
+    color: #aeb5a9;
+  }
+  html.dark .posts-list {
+    border-color: #394238;
+  }
+  html.dark .empty-state {
+    border-color: #414b40;
+    color: #b4bbae;
+  }
+  html.dark .empty-state h3 {
+    color: #f0f0e9;
+  }
+  html.dark .site-footer {
+    background: #151915;
+    border-color: #343d33;
+    color: #9da697;
+  }
+  html.dark .footer-brand,
+  html.dark .footer-contact strong {
+    color: #f0f0e9;
+  }
+  html.dark .footer-contact a {
+    color: #b3bbae;
+  }
+  html.dark .footer-contact a:hover {
+    color: #ed9a75;
+  }
+  html.dark .footer-copyright {
+    color: #8f998b;
+  }
+  html.dark .section-heading h2,
+  html.dark .empty-state h3,
+  html.dark .footer-brand,
+  html.dark .footer-contact strong {
+    color: #e8e6df;
+  }
+  html.dark .section-heading > p,
+  html.dark .site-footer,
+  html.dark .site-footer p,
+  html.dark .footer-contact a {
+    color: #aaa99f;
+  }
+  html.dark .search-box {
+    background: #22251f;
+    border-color: #393c34;
+  }
+  html.dark .search-box input {
+    color: #e8e6df;
+  }
+  html.dark .search-box kbd {
+    border-color: #44473e;
+    color: #aaa99f;
+  }
+  html.dark .posts-list,
+  html.dark .site-footer {
+    border-color: #393c34;
+  }
+  html.dark .empty-state {
+    border-color: #44473e;
+    color: #aaa99f;
+  }
+  @media (max-width: 900px) {
+    .blog-main {
+      grid-template-columns: 1fr;
+      gap: 55px;
+      padding-top: 64px;
+    }
+    .site-footer {
+      flex-wrap: wrap;
+    }
+    .footer-contact {
+      flex: 1 1 300px;
+    }
+  }
+  @media (max-width: 600px) {
+    .blog-main {
+      width: calc(100% - 36px);
+      padding: 48px 0 70px;
+    }
+    .section-heading {
+      display: block;
+    }
+    .section-heading > p {
+      margin-top: 14px;
+    }
+    .search-row {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .search-box {
+      max-width: none;
+      width: 100%;
+    }
+    .site-footer {
+      padding: 28px 18px;
+      align-items: flex-start;
+    }
+    .footer-contact {
+      flex-basis: 100%;
+    }
+    .footer-copyright {
+      width: 100%;
+    }
+  }
+</style>

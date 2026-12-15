@@ -1,0 +1,128 @@
+---
+import "../styles/global.css";
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title = "Stackdehoje — Tecnologia, Programação e Desenvolvimento",
+  description = "Stackdehoje é o blog de Walter Alexandre Santana sobre tecnologia, programação, frameworks, ferramentas, desenvolvimento web e experiências reais de software.",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="author" content="Walter Alexandre Santana" />
+    <meta name="theme-color" content="#151915" />
+    <link rel="icon" type="image/png" href="/favicon.ico" />
+    <title>{title}</title>
+    <script is:inline>
+      (() => {
+        const saved = localStorage.getItem("theme");
+        const systemDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        const theme =
+          saved === "dark" || (saved !== "light" && systemDark)
+            ? "dark"
+            : "light";
+        document.documentElement.classList.toggle("dark", theme === "dark");
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+    <script is:inline>
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-theme-toggle]");
+        if (!button) return;
+        const dark = !document.documentElement.classList.contains("dark");
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        localStorage.setItem("theme", dark ? "dark" : "light");
+        document.querySelectorAll("[data-theme-toggle]").forEach((item) => {
+          item.setAttribute(
+            "aria-label",
+            dark ? "Ativar modo claro" : "Ativar modo escuro",
+          );
+          item.setAttribute(
+            "title",
+            dark ? "Ativar modo claro" : "Ativar modo escuro",
+          );
+        });
+      });
+      const syncThemeButtons = () => {
+        const dark = document.documentElement.classList.contains("dark");
+        document.querySelectorAll("[data-theme-toggle]").forEach((item) => {
+          item.setAttribute(
+            "aria-label",
+            dark ? "Ativar modo claro" : "Ativar modo escuro",
+          );
+          item.setAttribute(
+            "title",
+            dark ? "Ativar modo claro" : "Ativar modo escuro",
+          );
+        });
+      };
+      syncThemeButtons();
+    </script>
+  </body>
+</html>
+<style is:global>
+  html {
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    margin: 0;
+    padding: 0;
+    min-width: 320px;
+    background: #faf9f6;
+    color: #20231f;
+    font-family: var(--font-sans), Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+  }
+  html.dark body {
+    background: #171916;
+    color: #e8e6df;
+  }
+  *,
+  *:before,
+  *:after {
+    box-sizing: border-box;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  p {
+    margin-top: 0;
+  }
+  a {
+    color: inherit;
+  }
+  button,
+  input {
+    font: inherit;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  ::selection {
+    background: #e9a17f;
+    color: #242a23;
+  }
+</style>

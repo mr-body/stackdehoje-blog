@@ -1,0 +1,15 @@
+---
+interface Props { categories: string[] }
+const {categories}=Astro.props;
+---
+<div class="filter-wrap" aria-label="Filtrar artigos por categoria">
+  <span class="filter-label">FILTRAR PUBLICAÇÕES</span>
+  <div class="filter-list">{categories.map((category,index)=><button type="button" data-category={category} class:list={{active:index===0}} aria-pressed={index===0}>{category}</button>)}</div>
+</div>
+<style>
+.filter-wrap{margin-bottom:26px}
+:global(html.dark) .filter-label{color:#a0a69a}
+:global(html.dark) .filter-list button{border-color:#454c42;color:#c1c5bb;background:transparent}
+:global(html.dark) .filter-list button:hover{border-color:#a0a696;color:#f0f0e9}
+:global(html.dark) .filter-list button.active{background:#343c32;border-color:#596451;color:#fff}.filter-label{display:block;font-size:9px;letter-spacing:.16em;font-weight:800;color:#96988f;margin-bottom:13px}.filter-list{display:flex;gap:8px;flex-wrap:wrap}.filter-list button{border:1px solid #e5e3dc;background:transparent;color:#777b73;border-radius:99px;padding:9px 15px;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s}.filter-list button:hover{border-color:#c3c2b9;color:#252922}.filter-list button.active{background:#252b23;color:#fff;border-color:#252b23}@media(max-width:600px){.filter-list{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}.filter-list::-webkit-scrollbar{display:none}.filter-list button{white-space:nowrap}}
+</style>

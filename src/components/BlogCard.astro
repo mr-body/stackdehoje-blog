@@ -1,0 +1,353 @@
+---
+import { PUBLIC_DIRECTUS_URL } from "astro:env/client";
+
+interface Props {
+  slug: string;
+  title: string;
+  date: string;
+  readTime: string;
+  excerpt: string;
+  category: string;
+  author?: string;
+  image?: string | null;
+  featured?: boolean;
+  accent?: "violet" | "orange" | "blue" | "green" | "pink";
+}
+
+const {
+  slug,
+  title,
+  date,
+  readTime,
+  excerpt,
+  category,
+  author = "Equipa editorial",
+  image,
+  featured = false,
+  accent = "violet",
+} = Astro.props;
+
+const directusUrl = PUBLIC_DIRECTUS_URL || "http://localhost:8055";
+const imageUrl = image
+  ? `${directusUrl}/assets/${image}?width=720&height=480&fit=cover&quality=85`
+  : null;
+---
+
+<article
+  class:list={["post-card", { featured }]}
+  data-post-category={category}
+  data-search={`${title} ${excerpt} ${author} ${category}`}
+>
+  <a
+    class:list={["post-art", accent]}
+    href={`/blog/${slug}`}
+    aria-label={`Ler: ${title}`}
+  >
+    {imageUrl ? (
+      <img src={imageUrl} alt="" loading="lazy" />
+    ) : (
+      <span class="art-placeholder" aria-hidden="true">
+        <span class="art-shape"></span>
+      </span>
+    )}
+    <span class="art-category">{category}</span>
+    <span class="art-arrow" aria-hidden="true">
+      ↗
+    </span>
+  </a>
+
+  <div class="post-content">
+    <div class="post-meta">
+      <time>{date}</time>
+      <span class="meta-dot" aria-hidden="true"></span>
+      <span>{readTime}</span>
+      <span class="post-category">{category}</span>
+    </div>
+    <h3>
+      <a href={`/blog/${slug}`}>{title}</a>
+    </h3>
+    <p>{excerpt}</p>
+    <div class="post-bottom">
+      <span class="post-author">Por {author}</span>
+      <a href={`/blog/${slug}`} class="read-link">
+        Ler artigo <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+</article>
+
+<style>
+  .post-card {
+    display: grid;
+    grid-template-columns: minmax(170px, 220px) minmax(0, 1fr);
+    gap: 28px;
+    padding: 27px 0;
+    border-bottom: 1px solid #e8e6df;
+    align-items: center;
+  }
+  :global(html.dark) .post-card {
+    border-color: #343a32;
+  }
+  :global(html.dark) .post-meta {
+    color: #a5a99f;
+  }
+  :global(html.dark) .post-content h3 {
+    color: #eeeee7;
+  }
+  :global(html.dark) .post-content h3 a {
+    color: inherit;
+  }
+  :global(html.dark) .post-content > p {
+    color: #b0b4aa;
+  }
+  :global(html.dark) .post-author {
+    color: #92988d;
+  }
+  :global(html.dark) .read-link {
+    color: #e2e4dc;
+  }
+  :global(html.dark) .meta-dot {
+    background: #62695e;
+  }
+  :global(html.dark) .post-category {
+    color: #e69a78;
+  }
+  .post-art {
+    height: 164px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e8e4f0;
+    text-decoration: none;
+    isolation: isolate;
+  }
+  .post-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s ease;
+  }
+  .post-art:hover img {
+    transform: scale(1.045);
+  }
+  .post-art.violet {
+    background: #ded9ed;
+  }
+  .post-art.orange {
+    background: #f2dfd1;
+  }
+  .post-art.blue {
+    background: #d9e4e8;
+  }
+  .post-art.green {
+    background: #dce4d7;
+  }
+  .post-art.pink {
+    background: #efdee2;
+  }
+  .art-placeholder {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+  }
+  .art-shape {
+    display: block;
+    width: 98px;
+    height: 98px;
+    border-radius: 50%;
+    background: linear-gradient(140deg, #fff9, #6c5b85);
+    box-shadow: 20px 18px 0 #5d536a35;
+    transform: rotate(-24deg);
+  }
+  .orange .art-shape {
+    background: linear-gradient(140deg, #fff9, #d47d4d);
+    border-radius: 30% 70% 50% 50%;
+  }
+  .blue .art-shape {
+    background: linear-gradient(140deg, #fff9, #527e8d);
+    border-radius: 20px;
+    transform: rotate(35deg);
+  }
+  .green .art-shape {
+    background: linear-gradient(140deg, #fff9, #657b58);
+    border-radius: 10% 80% 10% 80%;
+  }
+  .pink .art-shape {
+    background: linear-gradient(140deg, #fff9, #bb7888);
+    border-radius: 50% 50% 12% 12%;
+  }
+  .art-category {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 6px 9px;
+    border-radius: 99px;
+    background: #fffdf0d9;
+    color: #343a32;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .art-arrow {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    width: 29px;
+    height: 29px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #fffdf0e8;
+    color: #292e28;
+    font-size: 15px;
+    opacity: 0;
+    transform: translate(-4px, 4px);
+    transition: 0.2s;
+  }
+  .post-art:hover .art-arrow {
+    opacity: 1;
+    transform: translate(0);
+  }
+  .post-content {
+    min-width: 0;
+    padding: 2px 0;
+  }
+  .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #96988f;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    flex-wrap: wrap;
+  }
+  .meta-dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #c2c1b9;
+  }
+  .post-category {
+    margin-left: auto;
+    color: #df805a;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .post-content h3 {
+    font-size: clamp(17px, 2vw, 21px);
+    line-height: 1.28;
+    letter-spacing: -0.035em;
+    font-weight: 650;
+    color: #252922;
+    margin: 13px 0 9px;
+    max-width: 560px;
+  }
+  .post-content h3 a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .post-content h3 a:hover {
+    color: #d66d47;
+  }
+  .post-content > p {
+    font-size: 12px;
+    line-height: 1.75;
+    color: #7e8179;
+    margin: 0 0 15px;
+    max-width: 570px;
+  }
+  .post-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .post-author {
+    font-size: 10px;
+    color: #999b93;
+  }
+  .read-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 13px;
+    color: #333a32;
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .read-link span {
+    color: #df805a;
+    font-size: 15px;
+    transition: transform 0.2s;
+  }
+  .read-link:hover span {
+    transform: translate(3px, -3px);
+  }
+  @media (max-width: 600px) {
+    .post-card {
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 14px;
+      padding: 19px 0;
+    }
+    .post-art {
+      height: 132px;
+    }
+    .art-shape {
+      width: 65px;
+      height: 65px;
+    }
+    .art-category {
+      top: 7px;
+      left: 7px;
+      font-size: 7px;
+      padding: 5px 6px;
+    }
+    .art-arrow {
+      display: none;
+    }
+    .post-content h3 {
+      font-size: 15px;
+      margin: 8px 0 6px;
+    }
+    .post-content > p {
+      font-size: 10px;
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 9px;
+    }
+    .post-meta {
+      font-size: 8px;
+      gap: 6px;
+    }
+    .post-category {
+      display: none;
+    }
+    .post-bottom {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .post-author {
+      font-size: 9px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .post-art img,
+    .read-link span {
+      transition: none;
+    }
+  }
+</style>

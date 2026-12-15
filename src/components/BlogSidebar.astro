@@ -1,0 +1,383 @@
+---
+import dns from "node:dns";
+
+dns.setDefaultResultOrder("ipv4first");
+
+const tags = [
+  "JavaScript",
+  "TypeScript",
+  "React",
+  "Next.js",
+  "Astro",
+  "Node.js",
+  "Backend",
+  "Frontend",
+  "Cloud",
+  "DevOps",
+  "Inteligência Artificial",
+  "Open Source",
+];
+
+type GitHubProfile = {
+  name?: string | null;
+  bio?: string | null;
+  avatar_url?: string;
+  html_url?: string;
+  followers?: number;
+  following?: number;
+  public_repos?: number;
+  location?: string | null;
+  company?: string | null;
+};
+
+const PROFILE_CACHE_TTL = 10 * 60 * 1000;
+let profileCache: { data: GitHubProfile | null; expiresAt: number } | null =
+  null;
+
+async function getGitHubProfile(): Promise<GitHubProfile | null> {
+  if (profileCache && profileCache.expiresAt > Date.now()) {
+    return profileCache.data;
+  }
+
+  try {
+    const response = await fetch("https://api.github.com/users/mr-body", {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "Stack-de-Hoje",
+      },
+      signal: AbortSignal.timeout(2500),
+    });
+
+    if (!response.ok)
+      throw new Error(`GitHub API respondeu com ${response.status}`);
+
+    const data = (await response.json()) as GitHubProfile;
+    profileCache = { data, expiresAt: Date.now() + PROFILE_CACHE_TTL };
+    return data;
+  } catch (error) {
+    // Evita repetir timeouts em cada render SSR; conserva o último perfil válido.
+    const staleProfile = profileCache?.data ?? null;
+    profileCache = { data: staleProfile, expiresAt: Date.now() + 60_000 };
+    console.warn("[GitHub profile] API temporariamente indisponível; usando cache/fallback.");
+    return staleProfile;
+  }
+}
+
+const githubProfile = await getGitHubProfile();
+const authorName = githubProfile?.name || "Walter Alexandre Santana";
+const authorBio =
+  githubProfile?.bio ||
+  "Programador e entusiasta de tecnologia. Criei o Stack de Hoje para partilhar o que aprendo e explorar ideias sobre software, programação e ferramentas que ajudam a construir a próxima geração de produtos digitais.";
+const formatCount = (value: number) =>
+  new Intl.NumberFormat("pt-PT", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+---
+
+<aside class="sidebar" id="sobre">
+  <section class="about-card">
+    <span class="side-kicker">POR TRÁS DO CÓDIGO</span>
+    {githubProfile?.avatar_url ? (
+      <img
+        class="author-avatar"
+        src={githubProfile.avatar_url}
+        alt={authorName}
+        loading="lazy"
+      />
+    ) : (
+      <div class="author-avatar author-avatar-fallback" aria-hidden="true">
+        WS<span>·</span>
+      </div>
+    )}
+    <h3>
+      Olá, sou
+      <br />
+      <em>{authorName}.</em>
+    </h3>
+    <p>{authorBio}</p>
+    <div class="github-stats" aria-label="Estatísticas públicas do GitHub">
+      {typeof githubProfile?.followers === "number" && (
+        <span>
+          <strong>{formatCount(githubProfile.followers)}</strong> seguidores
+        </span>
+      )}
+      {typeof githubProfile?.following === "number" && (
+        <span>
+          <strong>{formatCount(githubProfile.following)}</strong> a seguir
+        </span>
+      )}
+      {typeof githubProfile?.public_repos === "number" && (
+        <span>
+          <strong>{formatCount(githubProfile.public_repos)}</strong>{" "}
+          repositórios
+        </span>
+      )}
+    </div>
+    <div class="author-details">
+      {githubProfile?.location && <span>⌖ {githubProfile.location}</span>}
+      {githubProfile?.company && <span>▦ {githubProfile.company}</span>}
+      <a href="mailto:walteralexandresantana@gmail.com">✉ Email de contacto</a>
+    </div>
+    <a
+      href={githubProfile?.html_url || "https://github.com/mr-body"}
+      class="about-link"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Ver perfil no GitHub <span>↗</span>
+    </a>
+  </section>
+  <section class="popular-tags">
+    <span class="side-kicker">EXPLORAR POR TEMA</span>
+    <h3>Assuntos em destaque</h3>
+    <div class="tags">
+      {tags.map((tag) => (
+        <a href="#article-search" data-tag={tag}>
+          {tag}
+        </a>
+      ))}
+    </div>
+  </section>
+  <section class="sidebar-note">
+    <span>“</span>
+    <p>
+      Aprender, construir, partilhar. A tecnologia evolui quando colocamos as
+      ideias em prática.
+    </p>
+    <small>STACK DE HOJE · WALTER SANTANA</small>
+  </section>
+</aside>
+<script>
+  document.querySelectorAll<HTMLAnchorElement>("[data-tag]").forEach((tag) =>
+    tag.addEventListener("click", () => {
+      const input = document.querySelector<HTMLInputElement>("#article-search");
+      if (input) {
+        input.value = tag.dataset.tag || "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }),
+  );
+</script>
+<style>
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 42px;
+  }
+  :global(html.dark) .about-card {
+    background: #252d25;
+    border: 1px solid #354035;
+    color: #f0f0e9;
+  }
+  :global(html.dark) .about-card:after {
+    border-color: #ffffff12;
+    box-shadow:
+      0 0 0 22px #ffffff07,
+      0 0 0 45px #ffffff04;
+  }
+  :global(html.dark) .about-card h3,
+  :global(html.dark) .popular-tags h3 {
+    color: #f0f0e9;
+  }
+  :global(html.dark) .about-card > p,
+  :global(html.dark) .author-details,
+  :global(html.dark) .github-stats {
+    color: #b8beb3;
+  }
+  :global(html.dark) .github-stats {
+    border-color: #414a40;
+  }
+  :global(html.dark) .github-stats strong,
+  :global(html.dark) .author-details a {
+    color: #efa27f;
+  }
+  :global(html.dark) .about-link {
+    color: #f0f0e9;
+    border-color: #586052;
+  }
+  :global(html.dark) .popular-tags h3 {
+    color: #e8eae2;
+  }
+  :global(html.dark) .tags a {
+    border-color: #485044;
+    color: #b8beb3;
+    background: #1d241d;
+  }
+  :global(html.dark) .tags a:hover {
+    background: #354033;
+    border-color: #7d8a72;
+    color: #fff;
+  }
+  :global(html.dark) .sidebar-note {
+    border-color: #3b4439;
+  }
+  :global(html.dark) .sidebar-note p {
+    color: #c3c8bd;
+  }
+  :global(html.dark) .sidebar-note small {
+    color: #969e91;
+  }
+  .about-card {
+    background: #252b23;
+    color: #fff;
+    border-radius: 6px;
+    padding: 27px 25px 25px;
+    position: relative;
+    overflow: hidden;
+  }
+  .about-card:after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border: 1px solid #ffffff12;
+    border-radius: 50%;
+    right: -95px;
+    top: -80px;
+    box-shadow:
+      0 0 0 22px #ffffff08,
+      0 0 0 45px #ffffff06;
+  }
+  .side-kicker {
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: #dc9878;
+  }
+  .author-avatar {
+    width: 58px;
+    height: 58px;
+    border: 1px solid #e9a17f88;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    object-fit: cover;
+    font-family: Georgia, serif;
+    font-size: 19px;
+    color: #e9a17f;
+    margin: 24px 0 15px;
+    position: relative;
+  }
+  .author-avatar-fallback {
+    display: grid;
+    place-items: center;
+  }
+  .github-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 13px 0;
+    margin: 0 0 12px;
+    border-top: 1px solid #ffffff20;
+    border-bottom: 1px solid #ffffff20;
+    color: #ffffff9c;
+    font-size: 9px;
+  }
+  .github-stats strong {
+    color: #e9a17f;
+    font-size: 13px;
+    margin-right: 3px;
+  }
+  .author-details {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 18px;
+    color: #ffffffa8;
+    font-size: 10px;
+  }
+  .author-details a {
+    color: #e9a17f;
+    text-decoration: none;
+  }
+  .author-details a:hover {
+    text-decoration: underline;
+  }
+  .author-avatar span {
+    position: absolute;
+    right: 7px;
+    bottom: 3px;
+    font-family: Arial;
+    font-size: 20px;
+  }
+  .about-card h3,
+  .popular-tags h3 {
+    font-size: 23px;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    color: white;
+    margin: 0 0 13px;
+  }
+  .about-card h3 em {
+    font-family: Georgia, serif;
+    color: #e9a17f;
+    font-weight: 400;
+  }
+  .about-card > p {
+    font-size: 11px;
+    line-height: 1.8;
+    color: #ffffffa8;
+    margin: 0 0 20px;
+  }
+  .about-link {
+    display: inline-flex;
+    gap: 20px;
+    align-items: center;
+    color: #fff;
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: 800;
+    border-bottom: 1px solid #ffffff50;
+    padding-bottom: 8px;
+  }
+  .about-link span {
+    color: #e9a17f;
+  }
+  .popular-tags h3 {
+    color: #252922;
+    margin: 12px 0 17px;
+    font-size: 20px;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tags a {
+    border: 1px solid #e5e3dc;
+    border-radius: 3px;
+    padding: 8px 10px;
+    text-decoration: none;
+    color: #777b73;
+    font-size: 9px;
+    transition: 0.2s;
+  }
+  .tags a:hover {
+    background: #252b23;
+    color: white;
+    border-color: #252b23;
+  }
+  .sidebar-note {
+    border-top: 1px solid #e8e6df;
+    padding-top: 20px;
+  }
+  .sidebar-note > span {
+    font-family: Georgia, serif;
+    font-size: 42px;
+    color: #e9a17f;
+    line-height: 1;
+  }
+  .sidebar-note p {
+    font-family: Georgia, serif;
+    font-size: 17px;
+    line-height: 1.45;
+    color: #4d5148;
+    margin: 0 0 14px;
+  }
+  .sidebar-note small {
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    color: #9a9c94;
+    font-weight: 700;
+  }
+</style>
