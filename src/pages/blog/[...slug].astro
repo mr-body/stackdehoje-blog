@@ -51,6 +51,13 @@ const imageUrl = post.image
   ? `${PUBLIC_DIRECTUS_URL}/assets/${post.image}?width=1600&quality=88&fit=cover`
   : null;
 
+const seoDescription =
+  post.excerpt?.trim() ||
+  ("description" in post && typeof post.description === "string"
+    ? post.description.trim()
+    : "") ||
+  post.title;
+
 const authorName =
   typeof post.author === "object" && post.author
     ? post.author.name
@@ -75,8 +82,12 @@ const articleContent =
 ---
 
 <Layout
-  title={`${post.title} — Stackdehoje`}
-  description={post.excerpt ?? post.title}
+  title={`${post.title} — Stack de Hoje`}
+  description={seoDescription}
+  image={imageUrl}
+  type="article"
+  noindex={directusUnavailable}
+  publishedTime={post.published_date}
 >
   <main class="article-page">
     <div class="article-shell">
@@ -192,10 +203,15 @@ const articleContent =
 </Layout>
 
 <script>
-  const coverImage = document.querySelector<HTMLImageElement>(".article-cover img");
-  coverImage?.addEventListener("error", () => {
-    coverImage.closest("figure")?.remove();
-  }, { once: true });
+  const coverImage =
+    document.querySelector<HTMLImageElement>(".article-cover img");
+  coverImage?.addEventListener(
+    "error",
+    () => {
+      coverImage.closest("figure")?.remove();
+    },
+    { once: true },
+  );
 
   const copyArticleUrl = async () => {
     try {

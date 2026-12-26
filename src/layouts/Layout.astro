@@ -3,11 +3,24 @@ import "../styles/global.css";
 interface Props {
   title?: string;
   description?: string;
+  image?: string | null;
+  type?: "website" | "article";
+  noindex?: boolean;
+  publishedTime?: string | null;
 }
 const {
-  title = "Stackdehoje — Tecnologia, Programação e Desenvolvimento",
-  description = "Stackdehoje é o blog de Walter Alexandre Santana sobre tecnologia, programação, frameworks, ferramentas, desenvolvimento web e experiências reais de software.",
+  title = "Stack de Hoje — Tecnologia, Programação e Desenvolvimento",
+  image = "/og-image.png",
+  description = "Stack de Hoje é o blog de Walter Alexandre Santana sobre tecnologia, programação, frameworks, ferramentas, desenvolvimento web e experiências reais de software.",
+  type = "website",
+  noindex = false,
+  publishedTime = null,
 } = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.url.origin).href;
+const absoluteImageURL = image
+  ? new URL(image, Astro.url).href
+  : new URL("/og-image.png", Astro.url.origin).href;
 ---
 
 <!doctype html>
@@ -18,8 +31,27 @@ const {
     <meta name="description" content={description} />
     <meta name="author" content="Walter Alexandre Santana" />
     <meta name="theme-color" content="#151915" />
+    <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow"} />
+    <link rel="canonical" href={canonicalURL} />
     <link rel="icon" type="image/png" href="/favicon.ico" />
     <title>{title}</title>
+
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content="Stack de Hoje" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={absoluteImageURL} />
+    <meta property="og:image:alt" content={title} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absoluteImageURL} />
+    {type === "article" && publishedTime && (
+      <meta property="article:published_time" content={publishedTime} />
+    )}
     <script is:inline>
       (() => {
         const saved = localStorage.getItem("theme");
